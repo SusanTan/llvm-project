@@ -2836,6 +2836,7 @@ def fir_VolatileCastOp
   let extraClassDeclaration = [{
     // ViewLikeOpInterface methods:
     mlir::Value getViewSource() { return getValue(); }
+    bool isSameVariable(mlir::OpResult) { return true; }
 
     // FortranObjectViewOpInterface methods:
     mlir::Value getViewSource(mlir::OpResult) { return getValue(); }
@@ -2891,6 +2892,7 @@ def fir_ConvertOp
 
     // ViewLikeOpInterface methods:
     mlir::Value getViewSource() { return getValue(); }
+    bool isSameVariable(mlir::OpResult) { return true; }
 
     // FortranObjectViewOpInterface methods:
     mlir::Value getViewSource(mlir::OpResult) { return getValue(); }

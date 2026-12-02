@@ -48,7 +48,14 @@ def ViewLikeOpInterface : OpInterface<"ViewLikeOpInterface"> {
       /*retTy=*/"::mlir::Value",
       /*methodName=*/"getViewSource",
       /*args=*/(ins "::mlir::OpResult":$result),
-      /*methodBody=*/"",
+      // Implemented on the model. A concrete `getViewSource()` hides a trait
+      // overload of the same name, so the model cannot call it.
+      /*methodBody=*/[{
+        if (result.getOwner() != $_op.getOperation() ||
+            result.getResultNumber() != 0)
+          return {};
+        return $_op.getViewSource();
+      }],
       /*defaultImplementation=*/[{
         if (result.getOwner() != $_op.getOperation() ||
             result.getResultNumber() != 0)
