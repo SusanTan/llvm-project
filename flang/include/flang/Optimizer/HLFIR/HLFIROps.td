@@ -22,6 +22,7 @@ include "flang/Optimizer/Dialect/FortranVariableInterface.td"
 include "mlir/Dialect/Arith/IR/ArithBase.td"
 include "mlir/Dialect/Arith/IR/ArithOpsInterfaces.td"
 include "mlir/IR/BuiltinAttributes.td"
+include "mlir/Interfaces/ViewLikeInterface.td"
 
 // Base class for FIR operations.
 // All operations automatically get a prefix of "hlfir.".
@@ -226,7 +227,8 @@ def hlfir_DesignateOp
     : hlfir_Op<"designate",
                [AttrSizedOperandSegments,
                 DeclareOpInterfaceMethods<fir_FortranVariableOpInterface>,
-                NoMemoryEffect, fir_FortranObjectViewOpInterface]> {
+                NoMemoryEffect, ViewLikeOpInterface,
+                fir_FortranObjectViewOpInterface]> {
   let summary = "Designate a Fortran variable";
 
   let description = [{
@@ -294,6 +296,10 @@ def hlfir_DesignateOp
     // FortranObjectViewOpInterface methods:
     mlir::Value getViewSource(mlir::OpResult) { return getMemref(); }
     std::optional<std::int64_t> getViewOffset(mlir::OpResult);
+
+    // A part-ref is not the same variable as the base.
+    mlir::Value getViewSource() { return getMemref(); }
+    bool isSameVariable(mlir::OpResult) { return false; }
   }];
 
   let builders = [

@@ -17,9 +17,11 @@ include "mlir/IR/OpBase.td"
 
 def ViewLikeOpInterface : OpInterface<"ViewLikeOpInterface"> {
   let description = [{
-    A view-like operation "views" a buffer in a potentially different way. It
-    takes in a (view of) buffer (and potentially some other operands) and returns
-    another view of buffer.
+    A view-like operation produces a value that addresses storage named by
+    another SSA value. `getViewSource` is that value. `isSameVariable` is
+    false when the result is a descriptor, an element, or a new allocation
+    rather than the same variable as its source. A walk that means "the same
+    variable" follows a result only when `isSameVariable` is true.
   }];
   let cppNamespace = "::mlir";
   let cppIncludes = ["mlir/Interfaces/ViewLikeInterface.h"];
@@ -36,6 +38,37 @@ def ViewLikeOpInterface : OpInterface<"ViewLikeOpInterface"> {
       /*methodBody=*/"",
       /*defaultImplementation=*/[{
         return $_op->getResult(0);
+      }]
+    >,
+    InterfaceMethod<
+      /*desc=*/[{
+        Returns the value that `result` addresses. The default is
+        `getViewSource()` when `result` is result 0, and null otherwise.
+      }],
+      /*retTy=*/"::mlir::Value",
+      /*methodName=*/"getViewSource",
+      /*args=*/(ins "::mlir::OpResult":$result),
+      /*methodBody=*/"",
+      /*defaultImplementation=*/[{
+        if (result.getOwner() != $_op.getOperation() ||
+            result.getResultNumber() != 0)
+          return {};
+        return $_op.getViewSource();
+      }]
+    >,
+    InterfaceMethod<
+      /*desc=*/[{
+        Return true when `result` is the same variable as the value
+        `getViewSource(result)` names. A descriptor, an element, or a new
+        private allocation returns false.
+      }],
+      /*retTy=*/"bool",
+      /*methodName=*/"isSameVariable",
+      /*args=*/(ins "::mlir::OpResult":$result),
+      /*methodBody=*/"",
+      /*defaultImplementation=*/[{
+        (void)result;
+        return true;
       }]
     >
   ];

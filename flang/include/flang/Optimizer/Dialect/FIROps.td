@@ -935,6 +935,7 @@ def fir_HasValueOp : fir_Op<"has_value", [Terminator, HasParent<"GlobalOp">]> {
 
 def fir_EmboxOp : fir_Op<"embox", [NoMemoryEffect, AttrSizedOperandSegments,
                                    ConditionallySpeculatable,
+                                   ViewLikeOpInterface,
                                    fir_FortranObjectViewOpInterface]> {
   let summary = "boxes a given reference and (optional) dimension information";
 
@@ -1008,6 +1009,10 @@ def fir_EmboxOp : fir_Op<"embox", [NoMemoryEffect, AttrSizedOperandSegments,
     mlir::Value getViewSource(mlir::OpResult) { return getMemref(); }
     std::optional<std::int64_t> getViewOffset(mlir::OpResult);
 
+    // The result is a descriptor, not the same variable as the data pointer.
+    mlir::Value getViewSource() { return getMemref(); }
+    bool isSameVariable(mlir::OpResult) { return false; }
+
     // Interface method for ConditionallySpeculatable.
     mlir::Speculation::Speculatability getSpeculatability();
   }];
@@ -1015,6 +1020,7 @@ def fir_EmboxOp : fir_Op<"embox", [NoMemoryEffect, AttrSizedOperandSegments,
 
 def fir_ReboxOp : fir_Op<"rebox", [NoMemoryEffect, AttrSizedOperandSegments,
                                    ConditionallySpeculatable,
+                                   ViewLikeOpInterface,
                                    fir_FortranObjectViewOpInterface]> {
   let summary =
       "create a box given another box and (optional) dimension information";
@@ -1077,6 +1083,10 @@ def fir_ReboxOp : fir_Op<"rebox", [NoMemoryEffect, AttrSizedOperandSegments,
     mlir::Value getViewSource(mlir::OpResult) { return getBox(); }
     std::optional<std::int64_t> getViewOffset(mlir::OpResult);
 
+    // The result is a new descriptor, not the same variable as the input box.
+    mlir::Value getViewSource() { return getBox(); }
+    bool isSameVariable(mlir::OpResult) { return false; }
+
     // Interface method for ConditionallySpeculatable.
     mlir::Speculation::Speculatability getSpeculatability();
   }];
@@ -1084,6 +1094,7 @@ def fir_ReboxOp : fir_Op<"rebox", [NoMemoryEffect, AttrSizedOperandSegments,
 
 def fir_CreateBoxOp : fir_Op<"create_box", [Pure,
                                             AttrSizedOperandSegments,
+                                            ViewLikeOpInterface,
                                             fir_FortranObjectViewOpInterface]> {
   let summary = "create a box from a base pointer and explicit byte strides";
 
@@ -1138,6 +1149,10 @@ def fir_CreateBoxOp : fir_Op<"create_box", [Pure,
     // FortranObjectViewOpInterface methods:
     mlir::Value getViewSource(mlir::OpResult) { return getMemref(); }
     std::optional<std::int64_t> getViewOffset(mlir::OpResult);
+
+    // The result is a descriptor, not the same variable as the base pointer.
+    mlir::Value getViewSource() { return getMemref(); }
+    bool isSameVariable(mlir::OpResult) { return false; }
   }];
 }
 
@@ -1296,6 +1311,7 @@ def fir_UnboxProcOp : fir_SimpleOp<"unboxproc", [NoMemoryEffect]> {
 def fir_BoxAddrOp
     : fir_SimpleOneResultOp<"box_addr", [NoMemoryEffect,
                                          ConditionallySpeculatable,
+                                         ViewLikeOpInterface,
                                          fir_FortranObjectViewOpInterface]> {
   let summary = "return a memory reference to the boxed value";
 
@@ -1324,6 +1340,10 @@ def fir_BoxAddrOp
     // FortranObjectViewOpInterface methods:
     mlir::Value getViewSource(mlir::OpResult) { return getVal(); }
     std::optional<std::int64_t> getViewOffset(mlir::OpResult);
+
+    // The address and the box that holds it are not the same variable.
+    mlir::Value getViewSource() { return getVal(); }
+    bool isSameVariable(mlir::OpResult) { return false; }
 
     // Interface method for ConditionallySpeculatable.
     mlir::Speculation::Speculatability getSpeculatability();
@@ -1613,6 +1633,7 @@ def fir_BoxTypeDescOp : fir_SimpleOneResultOp<"box_tdesc", [NoMemoryEffect]> {
 
 def fir_ArrayCoorOp
     : fir_Op<"array_coor", [NoMemoryEffect, AttrSizedOperandSegments,
+                            ViewLikeOpInterface,
                             fir_FortranObjectViewOpInterface]> {
 
   let summary = "Find the coordinate of an element of an array";
@@ -1660,11 +1681,16 @@ def fir_ArrayCoorOp
     // FortranObjectViewOpInterface methods:
     mlir::Value getViewSource(mlir::OpResult) { return getMemref(); }
     std::optional<std::int64_t> getViewOffset(mlir::OpResult);
+
+    // An element address is not the same variable as the array.
+    mlir::Value getViewSource() { return getMemref(); }
+    bool isSameVariable(mlir::OpResult) { return false; }
   }];
 }
 
 def fir_CoordinateOp
     : fir_Op<"coordinate_of", [NoMemoryEffect, ConditionallySpeculatable,
+                               ViewLikeOpInterface,
                                fir_FortranObjectViewOpInterface]> {
 
   let summary = "Finds the coordinate (location) of a value in memory";
@@ -1721,6 +1747,10 @@ def fir_CoordinateOp
     // FortranObjectViewOpInterface methods:
     mlir::Value getViewSource(mlir::OpResult) { return getRef(); }
     std::optional<std::int64_t> getViewOffset(mlir::OpResult);
+
+    // A field or element address is not the same variable as the base.
+    mlir::Value getViewSource() { return getRef(); }
+    bool isSameVariable(mlir::OpResult) { return false; }
 
     // Interface method for ConditionallySpeculatable.
     mlir::Speculation::Speculatability getSpeculatability();
